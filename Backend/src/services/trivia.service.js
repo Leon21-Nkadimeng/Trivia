@@ -224,4 +224,10 @@ async function getAdminToken(triviaId) {
   
   return AdminToken;
 }
-module.exports= {addTrivia, getTriviaQuestions, getTriviaByRoomCode, getQuestionOptions, getTriviaAvailableByRoomCode, addAttempt, getTriviaByTriviaID, getTriviaByAdminToken, startTrivia, stopTrivia, getLeaderboard, getTriviaDetailsForManagement, getAdminToken};
+
+async function getTriviaStatus(triviaID) {
+  const [rows] = await db.query("SELECT Status FROM Trivia WHERE ID = ?", [triviaID]);
+  return rows[0]?.Status;
+}
+
+module.exports= {addTrivia, getTriviaQuestions, getTriviaByRoomCode, getQuestionOptions, getTriviaAvailableByRoomCode, addAttempt, getTriviaByTriviaID, getTriviaByAdminToken, startTrivia, stopTrivia, getLeaderboard, getTriviaDetailsForManagement, getAdminToken, getTriviaStatus};

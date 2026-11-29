@@ -164,10 +164,6 @@ describe(`GET /trivias/get/trivia/${roomCode}`, () => {
     }
   ];
 
-  const emptyTrivia = [];
-
-
-
   const questions = [
     {
       questionID: "question-123",
@@ -249,7 +245,6 @@ describe(`GET /trivias/get/trivia/${roomCode}`, () => {
     });
   });
 
-
   test("should successfully retrieve a trivia with more than one question and more than one answer", async () => {
     triviaService.getTriviaAvailableByRoomCode.mockResolvedValueOnce(trivia);
 
@@ -369,124 +364,250 @@ describe(`GET /trivias/get/trivia/${roomCode}`, () => {
     });
   });
 
-  test("should successfully retrieve a trivia with more than one question and more than one answer", async () => {
-    triviaService.getTriviaAvailableByRoomCode.mockResolvedValueOnce(trivia);
+  test("should return a 404 if a trivia is not found", async () => {
+    triviaService.getTriviaAvailableByRoomCode.mockResolvedValueOnce([]);
 
-    // mock the questions
-    triviaService.getTriviaQuestions.mockResolvedValueOnce([
-      {
-        ID: "question-123",
-        QuestionText: "What is OOP?"
-      },
-      {
-        ID: "question-456",
-        QuestionText: "Select all statically typed languages below."
-      }
-    ]);
-    // mock the question's options
-    triviaService.getQuestionOptions.mockResolvedValueOnce([
-      {
-        ID: "option-1",
-        OptionText: "Object Oriented Programming",
-        IsCorrect: 1
-      },
-      {
-        ID: "option-2",
-        OptionText: "Old Object Programming",
-        IsCorrect: 0
-      }
-    ])
-    .mockResolvedValueOnce([
-      {
-        ID: "option-2",
-        OptionText: "C++",
-        IsCorrect: 1
-      },
-      {
-        ID: "option-3",
-        OptionText: "Python",
-        IsCorrect: 0
-      },
-      {
-        ID: "option-4",
-        OptionText: "Java",
-        IsCorrect: 1
-      },
-      {
-        ID: "option-5",
-        OptionText: "JavaScript",
-        IsCorrect: 0
-      }
-    ]);
-
-
+    // make the request
     const response = await request(app)
-      .get(`/trivias/get/trivia/ABC123`);
+      .get(`/trivias/get/trivia/ABC456`);
 
+    // should attempt to get a trivia with the right room code
     expect(triviaService.getTriviaAvailableByRoomCode).toHaveBeenCalledTimes(1);
+    expect(triviaService.getTriviaAvailableByRoomCode).toHaveBeenCalledWith("ABC456");
 
+    // should not attempt to get the questions since there is no trivia
+    expect(triviaService.getTriviaQuestions).not.toHaveBeenCalled();
+    // should not attempt to get the questions options since there is no trivia
+    expect(triviaService.getQuestionOptions).not.toHaveBeenCalled();
+   
 
-    expect(triviaService.getTriviaQuestions).toHaveBeenCalledTimes(1);
-
-    expect(triviaService.getQuestionOptions).toHaveBeenCalledTimes(2);
-
-    expect(triviaService.getTriviaAvailableByRoomCode).toHaveBeenCalledWith("ABC123");
-    expect(triviaService.getTriviaQuestions).toHaveBeenCalledWith(";aksldfjasdfas");
-
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(404);
 
     expect(response.body).toEqual({
-      ID: ";aksldfjasdfas",
-      TriviaTitle: "Computer Science Trivia",
-      AdminName: "Leon",
-      questions: [
-        {
-          ID: "question-123",
-          QuestionText: "What is OOP?",
-          multipleAnswers: false,
-          options: [
-            {
-              ID: "option-1",
-              text: "Object Oriented Programming",
-              selected: false
-            },
-            {
-              ID: "option-2",
-              text: "Old Object Programming",
-              selected: false
-            }
-          ]
-        },
-        {
-          ID: "question-456",
-          QuestionText: "Select all statically typed languages below.",
-          multipleAnswers: true,
-          options: [
-            {
-              ID: "option-2",
-              text: "C++",
-              selected: false
-            },
-            {
-              ID: "option-3",
-              text: "Python",
-              selected: false
-            },
-            {
-              ID: "option-4",
-              text: "Java",
-              selected: false
-            },
-            {
-              ID: "option-5",
-              text: "JavaScript",
-              selected: false
-            }
-          ]
-        }
-      ]
+      message: "Trivia not found"
     });
   });
 
+  test("should return a 500 if there is an exception on the backend", async () => {
+    triviaService.getTriviaAvailableByRoomCode.mockRejectedValueOnce(new Error("Database error"));
+
+    // make the request
+    const response = await request(app)
+      .get(`/trivias/get/trivia/ABC456`);
+
+    // should attempt to get a trivia with the right room code
+    expect(triviaService.getTriviaAvailableByRoomCode).toHaveBeenCalledTimes(1);
+    expect(triviaService.getTriviaAvailableByRoomCode).toHaveBeenCalledWith("ABC456");
+
+    // should not attempt to get the questions since there is a failed attempt to get the trivia
+    expect(triviaService.getTriviaQuestions).not.toHaveBeenCalled();
+    // should not attempt to get the questions options since there is a failed attempt to get the trivia
+    expect(triviaService.getQuestionOptions).not.toHaveBeenCalled();
+   
+
+    expect(response.status).toBe(500);
+
+    expect(response.body).toEqual({
+      message: "Database error"
+    });
+  });
+});
+
+
+describe("POST trivias/save/attempt", () => {
+   // clear all mocks before each test
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+  const attempt = {
+    TriviaID: "trivia-123",
+    AttemptName: "Leon",
+    DateStarted: "2026/11/12 00:30",
+    FinishDateTime: "2026/11/12 00:31",
+    questions: [
+        {
+            ID: "question-1",
+            options: [
+                {
+                    ID: "option-1",
+                    selected: true
+                },
+                {
+                    ID: "option-2",
+                    selected: false
+                }
+            ]
+        }
+    ]
+};
+
+  const trivia = {
+    ID: "trivia-123",
+    TriviaTitle: "Computer Science Trivia",
+    AdminName: "Leon",
+    Email: "leon@mail.com",
+    AdminToken: "admin-token-123",
+    RoomCode: "ABC123",
+    DateCreated: "2026/11/12 00:35",
+    DateStarted: "2026/11/12 00:35",
+    DateClosed: null,
+    Status: "Open"
+  };
+
+  test("should successfully submit a trivia attempt", async () => {
+    triviaService.getTriviaByTriviaID.mockResolvedValueOnce([trivia]);
+    const response = await request(app)
+      .post("/trivias/save/attempt")
+      .send(attempt);
+
+    
+
+    expect(triviaService.addAttempt).toHaveBeenCalledWith({
+      TriviaID: "trivia-123",
+      AttemptName: "Leon",
+      answers: ["option-1"],
+      DateStarted: "2026/11/12 00:30",
+      FinishDateTime: "2026/11/12 00:31",
+      ID: expect.any(String)
+    });
+    expect(triviaService.addAttempt).toHaveBeenCalledTimes(1);
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({
+      message: "Trivia attempt added successfully"
+    });
+  });
+
+  test("should return 400 if required trivia information is missing", async () => {
+    const invalidAttempt = {
+        ...attempt,
+        AttemptName: undefined
+    };
+
+    const response = await request(app)
+        .post("/trivias/save/attempt")
+        .send(invalidAttempt);
+
+    expect(response.status).toBe(400);
+
+    expect(response.body).toEqual({
+        message: "Missing trivia information."
+    });
+
+    expect(triviaService.addAttempt).not.toHaveBeenCalled();
+  });
+
+  test("should return 400 if the trivia is not found", async () => {
+    triviaService.getTriviaByTriviaID.mockResolvedValueOnce([]);
+
+    const response = await request(app)
+      .post("/trivias/save/attempt")
+      .send(attempt);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      message:"Trivia not found"
+    })
+  });
+
+  test("should return 400 if the trivia is closed", async () => {
+    triviaService.getTriviaByTriviaID.mockResolvedValueOnce([{
+      ID: "trivia-123",
+      TriviaTitle: "Computer Science Trivia",
+      AdminName: "Leon",
+      Email: "leon@mail.com",
+      AdminToken: "admin-token-123",
+      RoomCode: "ABC123",
+      DateCreated: "2026/11/12 00:35",
+      DateStarted: "2026/11/12 00:35",
+      DateClosed: null,
+      Status: "Closed"
+    }]);
+
+    const response = await request(app)
+      .post("/trivias/save/attempt")
+      .send(attempt);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message:"Cannot participate in trivia. Trivia is closed."
+    });
+  });
+
+  test("should return 400 if there are no options for at least one question in the sent attempt", async () => {
+    triviaService.getTriviaByTriviaID.mockResolvedValueOnce([trivia]);
+    const response = await request(app)
+      .post("/trivias/save/attempt")
+      .send({
+        TriviaID: "trivia-123",
+        AttemptName: "Leon",
+        DateStarted: "2026/11/12 00:30",
+        FinishDateTime: "2026/11/12 00:31",
+        questions: [
+            {
+                ID: "question-1",
+                options: []
+            }
+        ]
+      });
+
+    
+
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message:"Invalid questions format"
+    });
+  });
+
+  test("should return 400 if there are no selected options in the sent attempt", async () => {
+    triviaService.getTriviaByTriviaID.mockResolvedValueOnce([trivia]);
+    const response = await request(app)
+      .post("/trivias/save/attempt")
+      .send({
+        TriviaID: "trivia-123",
+        AttemptName: "Leon",
+        DateStarted: "2026/11/12 00:30",
+        FinishDateTime: "2026/11/12 00:31",
+        questions: [
+            {
+                ID: "question-1",
+                options: [
+                    {
+                        ID: "option-1",
+                        selected: false
+                    },
+                    {
+                        ID: "option-2",
+                        selected: false
+                    }
+                ]
+            }
+        ]
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message:`No selected option is found on question 1`
+    });
+  });
+
+
+  test("should return status 500 if there is an exception", async () => {
+    triviaService.getTriviaByTriviaID.mockRejectedValueOnce(new Error("Database error"));
+    const response = await request(app)
+      .post("/trivias/save/attempt")
+      .send(attempt);
+
+    expect(triviaService.addAttempt).not.toHaveBeenCalled();
+    expect(triviaService.getAdminToken).not.toHaveBeenCalled();
+    expect(triviaService.getLeaderboard).not.toHaveBeenCalled();
+    
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      message:"Database error"
+    })
+  });
 
 });

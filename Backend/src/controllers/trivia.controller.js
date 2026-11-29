@@ -92,7 +92,10 @@ async function addAttempt(req, res) {
     
 
     const finalAttempt = {
-      ...attempt, 
+      TriviaID: attempt.TriviaID, 
+      AttemptName: attempt.AttemptName, 
+      DateStarted: attempt.DateStarted, 
+      FinishDateTime: attempt.FinishDateTime, 
       ID: crypto.randomUUID(),
       answers
     };
