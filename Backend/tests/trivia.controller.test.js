@@ -414,7 +414,7 @@ describe(`GET /trivias/get/trivia/${roomCode}`, () => {
 });
 
 
-describe("POST trivias/save/attempt", () => {
+describe("POST /trivias/save/attempt", () => {
    // clear all mocks before each test
   beforeEach(() => {
     jest.clearAllMocks();
@@ -602,7 +602,7 @@ describe("POST trivias/save/attempt", () => {
     expect(triviaService.addAttempt).not.toHaveBeenCalled();
     expect(triviaService.getAdminToken).not.toHaveBeenCalled();
     expect(triviaService.getLeaderboard).not.toHaveBeenCalled();
-    
+
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({
@@ -610,4 +610,133 @@ describe("POST trivias/save/attempt", () => {
     })
   });
 
+});
+
+
+describe("GET /trivias/manage/admin-token-123", () => {
+  // clear all mocks before each test
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+  const triviaManagementDetails = {
+    triviaID: "trivia-123",
+    TriviaTitle: "Computer Science Trivia",
+    AdminName: "Leon",
+    Email: "leon@mail.com",
+    AdminToken: "admin-token-123",
+    RoomCode: "ABC123",
+    Status: "Open",
+    questions: 1,
+    participants: 2
+  };
+
+  const leaderboard = [
+    {
+      attempt_time_minutes: 0.5,
+      AttemptName: "Leon",
+      correct_answers: 1
+    },
+    {
+      attempt_time_minutes: 0.2,
+      AttemptName: "John",
+      correct_answers: 0
+    }
+  ];
+
+
+
+  test("should successfully retrieve a trivia using the admin token", async () => {
+
+    triviaService.getTriviaDetailsForManagement.mockResolvedValueOnce([triviaManagementDetails]);
+    triviaService.getLeaderboard.mockResolvedValueOnce(leaderboard);
+
+    const response = await request(app)
+      .get("/trivias/manage/admin-token-123");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      trivia: {
+        triviaID: "trivia-123",
+        TriviaTitle: "Computer Science Trivia",
+        AdminName: "Leon",
+        Email: "leon@mail.com",
+        AdminToken: "admin-token-123",
+        RoomCode: "ABC123",
+        Status: "Open",
+        questions: 1,
+        participants: 2
+      }, 
+      leaderboard: [
+        {
+          attempt_time_minutes: 0.5,
+          AttemptName: "Leon",
+          correct_answers: 1
+        },
+        {
+          attempt_time_minutes: 0.2,
+          AttemptName: "John",
+          correct_answers: 0
+        }
+      ]
+    });
+
+
+  });
+
+  test("should return 404 if a trivia does not exist", async () => {
+    triviaService.getTriviaDetailsForManagement.mockResolvedValueOnce([]);
+
+    const response = await request(app)
+      .get("/trivias/manage/admin-token-123");
+
+
+    expect(triviaService.getLeaderboard).not.toHaveBeenCalled();
+
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      message: "Trivia not found"
+    });
+
+  });
+/*
+  test("should return a 400 if the admin token is not provided", async () => {
+    const response = await request(app)
+      .get("/trivias/manage/ ");
+    
+    expect(response.status).toBe(400);
+
+  });
+*/
+});
+
+describe("POST /trivias/stop/admin-token-123", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+  test("should successfully stop a trivia", async () => {
+    const response = await request(app)
+      .get("/trivias/stop/admin-token-123");
+    expect(triviaService.stopTrivia).toHaveBeenCalledWith("admin-token-123");
+    expect(triviaService.stopTrivia).toHaveBeenCalledTimes(1);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      message: "Success"
+    });
+  });
+
+  test("should return 500 if there is an exception", async () => {
+    triviaService.stopTrivia.mockRejectedValueOnce(new Error("Database error"));
+
+    const response = await request(app)
+      .get("/trivias/stop/admin-token-123");
+    expect(triviaService.stopTrivia).toHaveBeenCalledWith("admin-token-123");
+    expect(triviaService.stopTrivia).toHaveBeenCalledTimes(1);
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      message: "Database error"
+    });
+  });
 });
