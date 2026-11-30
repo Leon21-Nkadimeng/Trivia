@@ -739,4 +739,12 @@ describe("POST /trivias/stop/admin-token-123", () => {
       message: "Database error"
     });
   });
+
+  test("should return 404 if the admin token is missing", async () => {
+    const response = await request(app)
+        .get("/trivias/stop/");
+
+    expect(response.status).toBe(404);
+    expect(triviaService.stopTrivia).not.toHaveBeenCalled();
+  });
 });
