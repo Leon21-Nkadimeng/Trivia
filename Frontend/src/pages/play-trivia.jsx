@@ -1,5 +1,5 @@
 import "../assets/styles/play-trivia.css";
-
+import "../assets/styles/trivia-skeleton.css";
 import { useEffect, useState } from "react"
 import { getTrivia } from "../services/trivia.service";
 import { useNavigate, useParams } from "react-router-dom";
@@ -21,12 +21,13 @@ export default function PlayTrivia() {
   const [entryNameTemp, setEntryNameTemp] = useState(undefined);
   const [entryName, setEntryName] = useState(undefined);
   const [startDate, setStartDate] = useState(undefined);
+  const [isLoading, setIsLoading] = useState(false);
   const {roomCode} = useParams();
 
 
   // load the questions from the backend
   useEffect(() => {
-   
+    setIsLoading(true);
     async function load() {
       
       const qs = await getTrivia(roomCode);
@@ -40,12 +41,14 @@ export default function PlayTrivia() {
         const now = new Date();
 
         setStartDate( now.toISOString().slice(0, 23).replace('T', ' '));
+        setIsLoading(false);
       } else {
         if(qs.status === 404)
           alert('Cannot play trivia, trivia is closed');
         navigate("/")
       }
     }
+    setIsLoading(false);
 
     load();
   }, [entryName]);
@@ -116,6 +119,40 @@ export default function PlayTrivia() {
     }
   }
 
+if(isLoading) return (
+    <div className="trivia-skeleton">
+      <div className="skeleton-header">
+        <div className="skeleton skeleton-title"></div>
+        <div className="skeleton skeleton-timer"></div>
+      </div>
+
+      <div className="skeleton-progress">
+        <div className="skeleton skeleton-progress-bar"></div>
+      </div>
+
+      <div className="skeleton-question-card">
+        <div className="skeleton skeleton-question-label"></div>
+        <div className="skeleton skeleton-question-line"></div>
+        <div className="skeleton skeleton-question-line short"></div>
+
+        <div className="skeleton-options">
+          {[1, 2, 3, 4].map((option) => (
+            <div className="skeleton skeleton-option" key={option}>
+              <div className="skeleton skeleton-option-circle"></div>
+              <div className="skeleton skeleton-option-text"></div>
+            </div>
+          ))}
+        </div>
+
+        <div className="skeleton-navigation">
+          <div className="skeleton skeleton-button"></div>
+          <div className="skeleton skeleton-button next"></div>
+        </div>
+      </div>
+
+      <p className="skeleton-message">Loading trivia...</p>
+    </div>
+)
 
 if (!entryName) {
   return (
