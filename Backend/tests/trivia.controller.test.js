@@ -6,12 +6,24 @@ const utils = require("../src/utils/trivia.utils");
 
 const { sendTriviaManagementLink } = require("../src/services/gmail.service");
 
+const { getIO } = require("../src/socket");
+
+const emit = jest.fn();
 
 jest.mock("../src/services/trivia.service");
 jest.mock("../src/utils/trivia.utils");
 jest.mock("../src/services/gmail.service", () => ({
   sendTriviaManagementLink: jest.fn()
 }));
+jest.mock("../src/socket", () => ({
+  getIO: jest.fn()
+}));
+
+getIO.mockReturnValue({
+  to: jest.fn().mockReturnValue({
+    emit
+  })
+});
 
 describe("POST /trivias/create", () => {
   // sample trivia data
@@ -83,7 +95,13 @@ describe("POST /trivias/create", () => {
     });
 
     expect(triviaService.addTrivia).toHaveBeenCalledTimes(1);
+    expect(sendTriviaManagementLink).toHaveBeenCalledWith({
+      to: "leon@example.com",
+      adminToken: expect.any(String)
+    })
     expect(sendTriviaManagementLink).toHaveBeenCalledTimes(1);
+
+
     
 
   });
@@ -133,6 +151,178 @@ describe("POST /trivias/create", () => {
     expect(triviaService.addTrivia).toHaveBeenCalledTimes(1);
     expect(sendTriviaManagementLink).not.toHaveBeenCalled();
     
+  });
+
+  test("should return status 400 if there is missing trivia data", async () => {
+    const response = await request(app)
+      .post("/trivias/create")
+      .send({});
+
+      expect(triviaService.addTrivia).not.toHaveBeenCalled();
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({message:"Missing information."});
+  });
+
+  test("should return status 400 if there is no trivia sent", async () => {
+    const response = await request(app)
+      .post("/trivias/create")
+      .send(undefined);
+
+      expect(triviaService.addTrivia).not.toHaveBeenCalled();
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({message:"No information about trivia is provided."});
+  });
+
+  test("should return status 400 if an invalid email is sent", async () => {
+
+    const response = await request(app)
+      .post("/trivias/create")
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leonexample.com",
+        questions: [
+            {
+                text: "What is OOP?",
+                options: [
+                    { text: "Object Oriented Programming", isCorrect: true },
+                    { text: "Operating Operating Protocol", isCorrect: false }
+                ]
+            }
+        ]
+      });
+
+    // check the status and the response message
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message: "Invalid email address format"
+    });
+  });
+
+  test("should return a status 400 if at least one question is missing the question text", async () => {
+    const response = await request(app)
+      .post("/trivias/create")
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leon@example.com",
+        questions: [
+          {
+            options: [
+              { text: "Object Oriented Programming", isCorrect: true },
+              { text: "Operating Operating Protocol", isCorrect: false }
+            ]
+          }
+        ]
+      });
+
+    // check the status and the response message
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message: "Question 1 has no text"
+    });
+
+  });
+
+  test("should return status 400 if at least one question has no options", async () => {
+    const response = await request(app)
+      .post("/trivias/create")
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leon@example.com",
+        questions: [
+          {
+            text: "What is OOP?"
+          }
+        ]
+      });
+
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        message: "Question 1 is missing options"
+      });
+
+    
+  });
+
+  test("should return status 400 if at least one question has less than 2 options (you need two or more options)", async () => {
+    const response = await request(app)
+      .post("/trivias/create")
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leon@example.com",
+        questions: [
+          {
+            text: "What is OOP?",
+            options: [
+              { text: "Object Oriented Programming", isCorrect: true }
+            ]
+          }
+        ]
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message: "Question 1 must have at least 2 options"
+    });
+  });
+
+  test("should return status 400 if at least one option has no text", async () => {
+
+    const response = await request(app)
+      .post("/trivias/create")
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leon@example.com",
+        questions: [
+          {
+            text: "What is OOP?",
+            options: [
+              { text: "Object Oriented Programming", isCorrect: true },
+              { isCorrect: false }
+            ]
+          }
+        ]
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message: "Option 2 for question 1 does not have text"
+    });
+
+  });
+
+  test("should return status 400 if a question has no correct options", async () => {
+
+    const response = await request(app)
+      .post("/trivias/create")
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leon@example.com",
+        questions: [
+          {
+            text: "What is OOP?",
+            options: [
+              { text: "Object Oriented Programming", isCorrect: false },
+              { text: "Operating Operating Protocol", isCorrect: false }
+            ]
+          }
+        ]
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        message: "Question 1 has no correct answer or answers"
+      });
+
+
   });
 
 
@@ -456,6 +646,8 @@ describe("POST /trivias/save/attempt", () => {
 
   test("should successfully submit a trivia attempt", async () => {
     triviaService.getTriviaByTriviaID.mockResolvedValueOnce([trivia]);
+    triviaService.getLeaderboard.mockResolvedValueOnce([]);
+    triviaService.getAdminToken.mockResolvedValueOnce("admin-token-123");
     const response = await request(app)
       .post("/trivias/save/attempt")
       .send(attempt);
@@ -471,6 +663,13 @@ describe("POST /trivias/save/attempt", () => {
       ID: expect.any(String)
     });
     expect(triviaService.addAttempt).toHaveBeenCalledTimes(1);
+
+    expect(triviaService.getLeaderboard).toHaveBeenCalledTimes(1);
+
+    expect(emit).toHaveBeenCalledWith(
+      "leaderboard:update",
+      []
+    );
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
@@ -699,15 +898,14 @@ describe("GET /trivias/manage/admin-token-123", () => {
     });
 
   });
-/*
-  test("should return a 400 if the admin token is not provided", async () => {
+  test("should return a 404 if the admin token is not provided", async () => {
     const response = await request(app)
-      .get("/trivias/manage/ ");
+      .get("/trivias/manage/");
     
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(404);
 
   });
-*/
+
 });
 
 describe("POST /trivias/stop/admin-token-123", () => {

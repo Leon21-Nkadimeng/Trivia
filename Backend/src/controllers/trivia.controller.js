@@ -117,7 +117,7 @@ async function addAttempt(req, res) {
   }
 }
 
-
+/*
 async function getTriviaByAdminToken(req, res) {
   try {
     const {adminToken} = req.params;
@@ -131,7 +131,7 @@ async function getTriviaByAdminToken(req, res) {
     return res.status(500).json({message: error.message});    
   }
 }
-
+*/
 async function getTriviaForManagement(req, res) {
   try { 
     const adminToken = req.params.adminToken.trim();
@@ -161,4 +161,4 @@ async function stopTrivia(req, res) {
 }
 
 
-module.exports = {addTrivia, getTrivia, addAttempt, getTriviaByAdminToken, getTriviaForManagement, stopTrivia};
+module.exports = {addTrivia, getTrivia, addAttempt/*, getTriviaByAdminToken*/, getTriviaForManagement, stopTrivia};

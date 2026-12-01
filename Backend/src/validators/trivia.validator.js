@@ -24,8 +24,7 @@ function validateTriviaInfo(req, res, next) {
         return res.status(400).json({message:`Question ${i + 1} has no text`});
       }
       const options = questions[i].options;
-      //console.log(options)
-      //console.log(options);
+      
       if(!options)
         return res.status(400).json({message:`Question ${i + 1} is missing options`});
 
@@ -35,14 +34,16 @@ function validateTriviaInfo(req, res, next) {
 
       for(let j = 0; j < options.length; j++) {
         if(!options[j].text)
-          return res.status(400).json({message:"Option is missing text"});
+          return res.status(400).json({
+            message:`Option ${j + 1} for question ${i + 1} does not have text`
+          });
       }
 
       // fint at least one correct option
       const correctOptions = options.find(o => o.isCorrect === true);
 
       if(!correctOptions)
-        return res.status(400).json({message:`Question ${i + 1} has no answer or answers`});
+        return res.status(400).json({message:`Question ${i + 1} has no correct answer or answers`});
         
     }
     next();
