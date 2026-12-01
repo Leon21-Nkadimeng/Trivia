@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { getTriviaForManagement, stopTrivia } from "../services/trivia.service";
 
 import '../assets/styles/manage-trivia.css';
+import '../assets/styles/disable-loading.css';
 import { formatDuration } from "../utils/utils";
 import socket from "../socket";
 import {
@@ -23,6 +24,8 @@ export default function ManageTrivia() {
   const [copied, setCopied] = useState(false);
 
   const [status, setStatus] = useState("Disconnected");
+
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -92,6 +95,7 @@ export default function ManageTrivia() {
 
   async function handleStopTrivia(token) {
     try {
+      setIsLoading(true);
       const res = await stopTrivia(token);
       if(!res.ok) {
         alert('something went wrong. Try again later');
@@ -104,6 +108,8 @@ export default function ManageTrivia() {
     } catch (error) {
       alert('something went wrong. Try again later');
       navigate("/");
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -117,7 +123,17 @@ export default function ManageTrivia() {
       setCopied(false);
     }, 2500);
   }
+if(isLoading) return (
+  <div className="disable-loading">
+    <div className="disable-loading-content">
+      <div className="spinner"></div>
 
+      <h2>Disabling trivia...</h2>
+
+      <p>Please wait while we close this trivia room.</p>
+    </div>
+  </div>
+)
 return (
   <div className="manage-trivia-page">
     <div className="manage-container">

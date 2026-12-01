@@ -1,5 +1,6 @@
 import { useState } from "react";
-import '../assets/styles/create-trivia.css'
+import '../assets/styles/create-trivia.css';
+import '../assets/styles/submit-loading.css';
 
 import { submitTrivia } from "../services/trivia.service";
 import { useNavigate } from "react-router-dom";
@@ -28,6 +29,8 @@ export default function CreateTrivia() {
         isCorrect: false
       }]
   }]);
+  const [isLoading, setIsLoading] = useState(false);
+
   function output(obj) {
     console.log(obj);
   }
@@ -125,6 +128,7 @@ export default function CreateTrivia() {
     
 
     try {
+      setIsLoading(true);
       const data = await submitTrivia(trivia);
       if(!data.AdminToken)
         alert(data.message);
@@ -132,8 +136,22 @@ export default function CreateTrivia() {
         navigation(`/manage/${data.AdminToken}`);
     } catch (error) {
       console.log(error);
+    } finally {
+      setIsLoading(false);
     }
   }
+
+if(isLoading) return (
+  <div className="submit-loading">
+    <div className="submit-loading-content">
+      <div className="spinner"></div>
+
+      <h2>Submitting your trivia...</h2>
+
+      <p>Please wait a moment.</p>
+    </div>
+  </div>
+);
 
 return (
   <div className="create-page">
