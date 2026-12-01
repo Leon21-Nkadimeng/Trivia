@@ -35,5 +35,9 @@ router.route("/stop/:adminToken").get((req, res, next) => {
   next();
 }, triviaController.stopTrivia);
 
+router.route("/test").get((req, res) => {
+  return res.status(200).json({message:"Hi there!"});
+});
+
 
 module.exports = router;
