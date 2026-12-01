@@ -70,9 +70,7 @@ async function getTriviaAvailableByRoomCode(roomCode) {
 }
 
 async function getTriviaQuestions(triviaID) {
-  const questionsQuery = `
-  SELECT ID, QuestionText FROM Question where TriviaID = ?
-  `;
+  const questionsQuery = `SELECT ID, QuestionText FROM Question where TriviaID = ?`;
 
   const [questions] = await db.query(questionsQuery, [triviaID]);
   return questions;
@@ -81,9 +79,7 @@ async function getTriviaQuestions(triviaID) {
 
 async function getQuestionOptions(questionID) {
 
-  const optionsQuery = `
-  SELECT ID, OptionText, IsCorrect FROM Question_Option WHERE QuestionID = ?
-  `;
+  const optionsQuery = `SELECT ID, OptionText, IsCorrect FROM Question_Option WHERE QuestionID = ?`;
 
   const [options] = await db.query(optionsQuery, [questionID]);
   return options;
@@ -220,9 +216,12 @@ async function getLeaderboard(adminToken) {
 }
 
 async function getAdminToken(triviaId) {
-  const [[{AdminToken}]] = await db.query('SELECT AdminToken FROM Trivia WHERE ID = ?', [triviaId]);
-  
-  return AdminToken;
+  const [rows] = await db.query(
+    'SELECT AdminToken FROM Trivia WHERE ID = ?',
+    [triviaId]
+  );
+
+  return rows[0]?.AdminToken;
 }
 
 async function getTriviaStatus(triviaID) {

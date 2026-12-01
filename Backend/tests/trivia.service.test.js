@@ -3,7 +3,7 @@ jest.mock("../src/config/database");
 
 const db = require("../src/config/database");
 const { getTrivia } = require("../src/controllers/trivia.controller");
-const { addTrivia, addAttempt, getTriviaByRoomCode, getTriviaByAdminToken, getTriviaAvailableByRoomCode, getTriviaDetailsForManagement, getLeaderboard, stopTrivia } = require("../src/services/trivia.service");
+const { addTrivia, addAttempt, getTriviaByRoomCode, getTriviaByAdminToken, getTriviaAvailableByRoomCode, getTriviaDetailsForManagement, getLeaderboard, stopTrivia, getTriviaQuestions, getQuestionOptions, getTriviaByTriviaID, startTrivia, getTriviaStatus, getAdminToken } = require("../src/services/trivia.service");
 
 describe("Trivia Service", () => {
 
@@ -453,6 +453,210 @@ describe("Trivia Service", () => {
         });
     });
 
+    describe("getTriviaQuestions()", () => {
+        const triviaID = 'Trivia-123';
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+
+        test("should successfully retrieve a trivia's given a trivia id", async () => {
+        
+            db.query.mockResolvedValueOnce([[
+                {
+                    ID: "Question-1",
+                    QuestionText: "What is OOP?"
+                },
+                {
+                    ID:"Question-2",
+                    QuestionText: "Select all compiled languages."
+                }
+            ]]);
+            const data = await getTriviaQuestions(triviaID);
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT ID, QuestionText FROM Question where TriviaID = ?"),
+                [triviaID]
+            );
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(data).toEqual([
+                {
+                    ID: "Question-1",
+                    QuestionText: "What is OOP?"
+                },
+                {
+                    ID:"Question-2",
+                    QuestionText: "Select all compiled languages."
+                }
+            ]);
+        });
+        test("should throw an error upon database failure", async () => {
+
+            db.query.mockRejectedValueOnce(new Error("Database error"));
+
+            await expect(getTriviaQuestions(triviaID))
+                .rejects
+                .toThrow("Database error");
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+
+        });
+
+        test("should return an empty array if no trivia is found", async () => {
+
+            db.query.mockResolvedValue([[]]);
+
+            const result = await getTriviaQuestions('');
+
+            expect(db.query).toHaveBeenNthCalledWith(1,
+                expect.stringContaining('SELECT ID, QuestionText FROM Question where TriviaID = ?'), ['']
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+
+            expect(result).toEqual([]);
+        });
+    });
+
+    describe("getQuestionOptions()", () => {
+        afterEach(() => {
+            jest.clearAllMocks();
+        });
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+
+        test("should successfully retrieve all options of a question given a question id", async () => {
+            const options = [
+                {
+                    ID: "option-1",
+                    OptionText: "Object Oriented Programming",
+                    isCorrect: true
+                },
+                {
+                    ID: "option-2",
+                    OptionText: "Old Object Principle",
+                    isCorrect: false
+                }
+            ];
+
+            const questionID = "question-1";
+
+            db.query.mockResolvedValueOnce([options]);
+
+            const result = await getQuestionOptions(questionID);
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT ID, OptionText, IsCorrect FROM Question_Option WHERE QuestionID = ?"),
+                [questionID]
+            );
+            
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(result).toEqual(options);
+        });
+
+        test("should retrieve an empty array if there are no question options", async () => {
+            db.query.mockResolvedValueOnce([[]]);
+
+            const result = await getQuestionOptions('');
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT ID, OptionText, IsCorrect FROM Question_Option WHERE QuestionID = ?"),
+                ['']
+            );
+            
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(result).toEqual([]);
+        });
+
+        test("should throw an exception upon a database error", async () => {
+            db.query.mockRejectedValueOnce(new Error("Database error"));
+
+            await expect(getQuestionOptions(''))
+                .rejects
+                .toThrow("Database error");
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT ID, OptionText, IsCorrect FROM Question_Option WHERE QuestionID = ?"),
+                ['']
+            );
+        });
+    });
+
+
+    describe("getTriviaByTriviaID()", () => {
+        afterEach(() => {
+            jest.clearAllMocks();
+        });
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+        const triviaID = 'ABC123';
+        const retrievedTrivia = [
+            {
+                ID: 'ABC123',
+                TriviaTitle: 'Computer Science Trivia',
+                AdminName: 'Leon',
+                Email: "leon@mail.com",
+                AdminToken: 'DEFGHIJ',
+                RoomCode: 'DEFHIJ',
+                DateCreated: '2026/11/20 10:00:12',
+                DateStarted: '2026/11/20 10:00:12',
+                DateClosed: null,
+                Status: 'Open'
+            }
+        ];
+
+        test("should successfully retrieve a trivia using its trivia id", async () => {
+            db.query.mockResolvedValueOnce([retrievedTrivia]);
+
+            const result = await getTriviaByTriviaID(triviaID);
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT * FROM Trivia WHERE ID = ?"),
+                [triviaID]
+            );
+
+            expect(result).toEqual(retrievedTrivia);
+        });
+
+
+        test("should throw an exception upon a database error", async () => {
+            db.query.mockRejectedValueOnce(new Error("Database error"));
+
+            await expect(getTriviaByTriviaID(triviaID))
+                .rejects
+                .toThrow("Database error");
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT * FROM Trivia WHERE ID = ?"),
+                [triviaID]
+            );
+        });
+
+        test("should return an empty array if a question has no options", async () => {
+            db.query.mockResolvedValueOnce([[]]);
+
+            const result = await getTriviaByTriviaID('');
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT * FROM Trivia WHERE ID = ?"),
+                ['']
+            );
+
+
+            expect(result).toEqual([]);
+        });
+
+
+    });
+
+
+
+    
+
 
     describe("getTriviaDetailsForManagement()", () => {
 
@@ -705,4 +909,183 @@ const SQL = `
             expect(db.query).toHaveBeenCalledTimes(1);
         });
     });
+
+    describe("startTrivia()", () => {
+        const adminToken = "asd;kfja;dsf";
+
+        // mock the database response
+        const resolved = [
+            {
+                affectedRows: 0,
+                changedRows: 0
+            },
+            undefined
+        ];
+        
+
+        test("should start a known trivia", async () => {
+            resolved[0].affectedRows = 1;
+            resolved[0].changedRows = 1;
+            db.query.mockResolvedValueOnce(resolved);
+            await startTrivia(adminToken);
+
+            expect(db.query).toHaveBeenNthCalledWith(
+                1,
+                expect.stringContaining('UPDATE Trivia SET Status = "Open", DateStarted = NOW() WHERE AdminToken = ?'),
+                [adminToken]
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+        });
+
+        test("should not modify any entries if admin token does not belong to a trivia", async () => {
+            resolved[0].affectedRows = 0;
+            resolved[0].changedRows = 0;
+            db.query.mockResolvedValue(resolved);
+            await startTrivia(adminToken);
+
+            expect(db.query).toHaveBeenNthCalledWith(
+                1,
+                expect.stringContaining('UPDATE Trivia SET Status = "Open", DateStarted = NOW() WHERE AdminToken = ?'),
+                [adminToken]
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+
+        });
+
+        test("should throw an error if database query fails", async () => {
+            db.query.mockRejectedValueOnce(new Error("Database error"));
+
+            await expect(startTrivia(adminToken))
+                .rejects
+                .toThrow("Database error");
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+        });
+        afterEach(() => {
+            jest.clearAllMocks();
+        });
+
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+    });
+
+
+    
+
+    describe("getAdminToken()", () => {
+
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+        afterEach(() => {
+            jest.clearAllMocks();
+        });
+
+        test("should successfully retrieve a trivia's admin token based on the trivia id", async () => {
+            db.query.mockResolvedValueOnce([[{AdminToken: "Token-123"}]]);
+
+            const status = await getAdminToken("Trivia-123");
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT AdminToken FROM Trivia WHERE ID = ?"),
+                ["Trivia-123"]
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(status).toEqual("Token-123");
+        });
+
+        test("should return undefined if the trivia does not exist", async () => {
+            db.query.mockResolvedValueOnce([[]]);
+
+            const result = await getAdminToken("unknown-id");
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining('SELECT AdminToken FROM Trivia WHERE ID = ?'),
+                ["unknown-id"]
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+
+            expect(result).toBeUndefined();
+        });
+        
+        test("should throw an exception if there is a database error", async () => {
+            db.query.mockRejectedValueOnce(new Error("Database error"));
+
+
+
+            await expect(getAdminToken("Trivia-12"))
+                .rejects
+                .toThrow("Database error");
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT AdminToken FROM Trivia WHERE ID = ?"),
+                ["Trivia-12"]
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+        });
+
+    });
+
+    describe("getTriviaStatus()", () => {
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+        afterEach(() => {
+            jest.clearAllMocks();
+        });
+
+        test("should successfully retrieve a trivia's status based on the trivia id", async () => {
+            db.query.mockResolvedValueOnce([[{Status: "Open"}]]);
+
+            const status = await getTriviaStatus("Trivia-123");
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT Status FROM Trivia WHERE ID = ?"),
+                ["Trivia-123"]
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(status).toEqual("Open");
+        });
+
+        test("should return undefined if the trivia does not exist", async () => {
+            db.query.mockResolvedValueOnce([[]]);
+
+            const result = await getTriviaStatus("unknown-id");
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining('SELECT Status FROM Trivia WHERE ID = ?'),
+                ["unknown-id"]
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+
+            expect(result).toBeUndefined();
+        });
+
+        test("should throw an exception if there is a database error", async () => {
+            db.query.mockRejectedValueOnce(new Error("Database error"));
+
+
+            await expect(getTriviaStatus("Trivia"))
+                .rejects
+                .toThrow("Database error");
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("SELECT Status FROM Trivia WHERE ID = ?"), ["Trivia"]
+            );
+
+            expect(db.query).toHaveBeenCalledTimes(1);
+        });
+
+        
+    });
+
 });
+
