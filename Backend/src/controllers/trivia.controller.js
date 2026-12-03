@@ -81,15 +81,15 @@ async function addAttempt(req, res) {
   try {
     const attempt = req.body;
 // todo: validate trivia id
-    const answers = [];
-
+    const answers = utils.formatAttemptAnswersForDBInsertion(attempt.questions);
+/*
     attempt.questions.forEach(question => {
       question.options.forEach(option => {
         if(option.selected)
           answers.push(option.ID);
       })
     });
-    
+*/    
 
     const finalAttempt = {
       TriviaID: attempt.TriviaID, 
@@ -97,7 +97,9 @@ async function addAttempt(req, res) {
       DateStarted: attempt.DateStarted, 
       FinishDateTime: attempt.FinishDateTime, 
       ID: crypto.randomUUID(),
-      answers
+      answers: [...answers].sort(),
+      payloadHash: req.payloadHash,
+      IdempotencyKey: req.idempotencyKey
     };
     await triviaService.addAttempt(finalAttempt);
 

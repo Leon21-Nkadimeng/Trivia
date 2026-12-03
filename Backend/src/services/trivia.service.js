@@ -103,6 +103,15 @@ async function addAttempt(attempt) {
       await connection.query(selectedOptionSQL, [attempt.ID, answers[i]]);
     }
 
+    // insert the idempotency information
+    const ResponseBody = JSON.stringify({
+      message: "Trivia attempt added successfully"
+    });
+    await connection.query(
+      "INSERT INTO Idempotency_Key (IdempotencyKey, RequestHash, ResponseStatus, ResponseBody, ExpiresAt) VALUES (?, ?, ?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 24 HOUR));",
+      [attempt.IdempotencyKey, attempt.payloadHash, 201, ResponseBody]
+    );
+
     // commit changes to the database
     await connection.commit();
   } catch (error) {
@@ -229,4 +238,9 @@ async function getTriviaStatus(triviaID) {
   return rows[0]?.Status;
 }
 
-module.exports= {addTrivia, getTriviaQuestions, getTriviaByRoomCode, getQuestionOptions, getTriviaAvailableByRoomCode, addAttempt, getTriviaByTriviaID, getTriviaByAdminToken, startTrivia, stopTrivia, getLeaderboard, getTriviaDetailsForManagement, getAdminToken, getTriviaStatus};
+async function getIdempotencyRecord(IdempotencyKey) {
+  const [rows] = await db.query("SELECT * FROM Idempotency_Key WHERE IdempotencyKey = ?", [IdempotencyKey]);
+  return rows[0];
+}
+
+module.exports= {addTrivia, getTriviaQuestions, getTriviaByRoomCode, getQuestionOptions, getTriviaAvailableByRoomCode, addAttempt, getTriviaByTriviaID, getTriviaByAdminToken, startTrivia, stopTrivia, getLeaderboard, getTriviaDetailsForManagement, getAdminToken, getTriviaStatus, getIdempotencyRecord};

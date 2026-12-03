@@ -23,12 +23,13 @@ export async function getTrivia(roomCode) {
 }
 
 
-export async function submitAttempt(attempt) {
+export async function submitAttempt(attempt, IdempotencyKey) {
   const API_URL = `http://localhost:7676/trivias/save/attempt`;
   const response = await fetch(API_URL, {
     method:"POST",
     headers: {
-      "Content-type":"application/json"
+      "Content-type":"application/json",
+      "Idempotency-Key": IdempotencyKey
     },
     body: JSON.stringify(attempt)
   });

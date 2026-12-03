@@ -67,6 +67,19 @@ CREATE TABLE Selected_Option (
 );
 
 
+CREATE TABLE Idempotency_Key (
+    IdempotencyKey CHAR(36) PRIMARY KEY,
+    RequestHash CHAR(64) NOT NULL,
+    ResponseStatus INT NULL,
+    ResponseBody JSON NULL,
+    CreatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ExpiresAt TIMESTAMP NOT NULL,
+
+    INDEX idx_expires (ExpiresAt)
+);
+
+drop table Idempotency_Key;
+
 
 
 

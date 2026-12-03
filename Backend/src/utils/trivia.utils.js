@@ -2,6 +2,8 @@ const triviaService = require("../services/trivia.service");
 
 const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
+const crypto = require("crypto");
+
 async function generateRoomCode() {
   let code = '';
   while(true) {
@@ -23,4 +25,37 @@ async function generateRoomCode() {
 }
 
 
-module.exports = {generateRoomCode};
+function hashAttempt(attempt) {
+
+
+    const answers = formatAttemptAnswersForDBInsertion(attempt.questions);
+    const canonicalAttempt = {
+        TriviaID: attempt.TriviaID,
+        AttemptName: attempt.AttemptName,
+        DateStarted: attempt.DateStarted,
+        FinishDateTime: attempt.FinishDateTime,
+        answers: [...answers].sort()
+    };
+
+    return crypto
+        .createHash("sha256")
+        .update(JSON.stringify(canonicalAttempt))
+        .digest("hex");
+}
+
+function formatAttemptAnswersForDBInsertion(questions) {
+
+  const answers = [];
+
+  questions.forEach(question => {
+    question.options.forEach(option => {
+      if(option.selected)
+        answers.push(option.ID);
+    })
+  });
+
+  return answers;
+}
+
+
+module.exports = { generateRoomCode, hashAttempt, formatAttemptAnswersForDBInsertion };

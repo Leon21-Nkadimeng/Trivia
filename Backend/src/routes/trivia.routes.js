@@ -7,12 +7,21 @@ const triviaController = require("../controllers/trivia.controller");
 // validators
 const triviaValidator = require("../validators/trivia.validator");
 
+const idempotencyKeyValidator = require("../validators/idempotency.key.validator");
+
+const requestIdempotencyValidator = require("../validators/request.idempotency.validator");
+
 // routes
 router.route("/create").post(triviaValidator.validateTriviaInfo, triviaController.addTrivia);
 
 router.route("/get/trivia/:RoomCode").get(triviaController.getTrivia);
 
-router.route("/save/attempt").post(triviaValidator.validateAttemptInfo, triviaController.addAttempt);
+router.route("/save/attempt").post(
+  idempotencyKeyValidator.validateIdempotencyKey, 
+  triviaValidator.validateAttemptInfo,  
+  requestIdempotencyValidator.validateRequestIdempotency,
+  triviaController.addAttempt
+);
 
 router.route("/manage/:adminToken").get((req, res, next) => {
   

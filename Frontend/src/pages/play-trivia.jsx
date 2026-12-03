@@ -22,6 +22,7 @@ export default function PlayTrivia() {
   const [entryName, setEntryName] = useState(undefined);
   const [startDate, setStartDate] = useState(undefined);
   const [isLoading, setIsLoading] = useState(false);
+  const idempotencyKey = window.crypto.randomUUID();
   const {roomCode} = useParams();
 
 
@@ -109,7 +110,7 @@ export default function PlayTrivia() {
     }
 
    // console.log(a);
-    const res = await submitAttempt(a);
+    const res = await submitAttempt(a, idempotencyKey);
     if(res.ok) {
       alert("Response submitted successfully");
       navigate('/');
