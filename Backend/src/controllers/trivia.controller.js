@@ -11,6 +11,8 @@ async function addTrivia(req, res) {
     const RoomCode = await utils.generateRoomCode();
     const AdminToken = crypto.randomUUID();
     await triviaService.addTrivia({
+      payloadHash: req.payloadHash,
+      IdempotencyKey: req.idempotencyKey,
       triviaID: crypto.randomUUID(),
       triviaTitle,
       AdminName,
@@ -81,15 +83,7 @@ async function addAttempt(req, res) {
   try {
     const attempt = req.body;
 // todo: validate trivia id
-    const answers = utils.formatAttemptAnswersForDBInsertion(attempt.questions);
-/*
-    attempt.questions.forEach(question => {
-      question.options.forEach(option => {
-        if(option.selected)
-          answers.push(option.ID);
-      })
-    });
-*/    
+    const answers = utils.formatAttemptAnswersForDBInsertion(attempt.questions);   
 
     const finalAttempt = {
       TriviaID: attempt.TriviaID, 

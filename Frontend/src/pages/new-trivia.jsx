@@ -30,6 +30,7 @@ export default function CreateTrivia() {
       }]
   }]);
   const [isLoading, setIsLoading] = useState(false);
+  const idempotencyKey = window.crypto.randomUUID();
 
   function output(obj) {
     console.log(obj);
@@ -124,12 +125,12 @@ export default function CreateTrivia() {
       triviaTitle: triviaTitle,
       Email: hostEmail,
       questions: questions
-    }
+    };
     
 
     try {
       setIsLoading(true);
-      const data = await submitTrivia(trivia);
+      const data = await submitTrivia(trivia, idempotencyKey);
       if(!data.AdminToken)
         alert(data.message);
       else

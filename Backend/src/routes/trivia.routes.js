@@ -11,15 +11,26 @@ const idempotencyKeyValidator = require("../validators/idempotency.key.validator
 
 const requestIdempotencyValidator = require("../validators/request.idempotency.validator");
 
+const { hashAttempt, hashTrivia } = require("../utils/trivia.utils");
+
 // routes
-router.route("/create").post(triviaValidator.validateTriviaInfo, triviaController.addTrivia);
+router.route("/create").post(
+  idempotencyKeyValidator.validateIdempotencyKey, 
+  triviaValidator.validateTriviaInfo,  
+  (req, res, next) => {
+    return requestIdempotencyValidator.validateRequestIdempotency(hashTrivia, req, res, next);
+  },
+  triviaController.addTrivia
+);
 
 router.route("/get/trivia/:RoomCode").get(triviaController.getTrivia);
 
 router.route("/save/attempt").post(
   idempotencyKeyValidator.validateIdempotencyKey, 
   triviaValidator.validateAttemptInfo,  
-  requestIdempotencyValidator.validateRequestIdempotency,
+  (req, res, next) => {
+    return requestIdempotencyValidator.validateRequestIdempotency(hashAttempt, req, res, next)
+  },
   triviaController.addAttempt
 );
 

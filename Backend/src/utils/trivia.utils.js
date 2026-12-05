@@ -43,6 +43,27 @@ function hashAttempt(attempt) {
         .digest("hex");
 }
 
+function hashTrivia(trivia) {
+  const canonicalTrivia = {
+    AdminName: trivia.AdminName,
+    triviaTitle: trivia.triviaTitle,
+    Email: trivia.Email,
+
+    questions: trivia.questions.map(question => ({
+      text: question.text,
+      options: question.options.map(option => ({
+        text: option.text,
+        isCorrect: option.isCorrect ? 1 : 0
+      }))
+    }))
+  };
+
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify(canonicalTrivia))
+    .digest("hex");
+}
+
 function formatAttemptAnswersForDBInsertion(questions) {
 
   const answers = [];
@@ -58,4 +79,4 @@ function formatAttemptAnswersForDBInsertion(questions) {
 }
 
 
-module.exports = { generateRoomCode, hashAttempt, formatAttemptAnswersForDBInsertion };
+module.exports = { generateRoomCode, hashAttempt, formatAttemptAnswersForDBInsertion, hashTrivia };

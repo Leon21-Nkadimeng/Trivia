@@ -10,6 +10,11 @@ async function addTrivia(trivia) {
   try {
     await connection.beginTransaction();
 
+    await connection.query(
+      "INSERT INTO Idempotency_Key (IdempotencyKey, RequestHash, ExpiresAt) VALUES (?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 24 HOUR));",
+      [trivia.IdempotencyKey, trivia.payloadHash]
+    );
+
     const triviaSQL = 'INSERT INTO Trivia (ID, TriviaTitle, AdminName, Email, AdminToken, RoomCode, Status) VALUES (?, ?, ?, ?, ?, ?, "Open")';
 
     // add a trivia
@@ -28,6 +33,15 @@ async function addTrivia(trivia) {
         await connection.query(optionSQL, [option.optionID, question.questionID, option.text, option.isCorrect]);
       }
     }
+
+    // insert the idempotency information
+    const ResponseBody = JSON.stringify({
+      message:`Trivia created successfully`, 
+      RoomCode: trivia.RoomCode, 
+      AdminToken: trivia.AdminToken
+    });
+
+    await connection.query("UPDATE Idempotency_Key SET ResponseStatus = ?, ResponseBody = ? WHERE IdempotencyKey = ?;", [201, ResponseBody, trivia.IdempotencyKey]);
 
     await connection.commit();
   } catch (error) {
@@ -94,6 +108,11 @@ async function addAttempt(attempt) {
     await connection.beginTransaction();
 
 
+    await connection.query(
+      "INSERT INTO Idempotency_Key (IdempotencyKey, RequestHash, ExpiresAt) VALUES (?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 24 HOUR));",
+      [attempt.IdempotencyKey, attempt.payloadHash]
+    );
+
     const attemptSQL = 'INSERT INTO Trivia_Attempt (ID, TriviaID, AttemptName, DateStarted, DateSubmitted) VALUES (?, ?, ?, ?, ?)';
     await connection.query(attemptSQL, [attempt.ID, attempt.TriviaID, attempt.AttemptName, attempt.DateStarted, attempt.FinishDateTime]);
 
@@ -107,10 +126,9 @@ async function addAttempt(attempt) {
     const ResponseBody = JSON.stringify({
       message: "Trivia attempt added successfully"
     });
-    await connection.query(
-      "INSERT INTO Idempotency_Key (IdempotencyKey, RequestHash, ResponseStatus, ResponseBody, ExpiresAt) VALUES (?, ?, ?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 24 HOUR));",
-      [attempt.IdempotencyKey, attempt.payloadHash, 201, ResponseBody]
-    );
+
+    await connection.query("UPDATE Idempotency_Key SET ResponseStatus = ?, ResponseBody = ? WHERE IdempotencyKey = ?;", [201, ResponseBody, attempt.IdempotencyKey]);
+    
 
     // commit changes to the database
     await connection.commit();

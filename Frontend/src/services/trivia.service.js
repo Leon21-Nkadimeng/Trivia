@@ -1,13 +1,14 @@
-export async function submitTrivia(trivia) {
+export async function submitTrivia(trivia, idempotencyKey) {
   
     const API_URL = 'http://localhost:7676/trivias/create';
     //console.log(trivia);
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
-        "Content-type":"application/json"
+        "Content-type": "application/json",
+        "Idempotency-Key": idempotencyKey
       },
-      body:JSON.stringify(trivia)
+      body: JSON.stringify(trivia)
     });
 
     const data = await response.json();
