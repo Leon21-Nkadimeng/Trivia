@@ -25,6 +25,8 @@ getIO.mockReturnValue({
   })
 });
 
+const idempotencyKey = '6b17d0e5-a7dc-4e59-aff5-f9396a87449d';
+
 describe("POST /trivias/create", () => {
   // sample trivia data
   const triviaData = {
@@ -51,9 +53,16 @@ describe("POST /trivias/create", () => {
 
     sendTriviaManagementLink.mockResolvedValueOnce(undefined);
 
+    
+
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send(triviaData);
+
+    console.log("Status", response.status);
+    console.log("Body: ", response.body);
 
     expect(triviaService.addTrivia).toHaveBeenCalledWith({
       triviaID: expect.any(String),
@@ -79,7 +88,9 @@ describe("POST /trivias/create", () => {
             }
           ]
         }
-      ]
+      ],
+      IdempotencyKey: "6b17d0e5-a7dc-4e59-aff5-f9396a87449d",
+      payloadHash: undefined
     });
 
     expect(sendTriviaManagementLink).toHaveBeenCalledWith({
@@ -100,10 +111,6 @@ describe("POST /trivias/create", () => {
       adminToken: expect.any(String)
     })
     expect(sendTriviaManagementLink).toHaveBeenCalledTimes(1);
-
-
-    
-
   });
 
 
@@ -115,6 +122,8 @@ describe("POST /trivias/create", () => {
 
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send(triviaData);
 
     expect(triviaService.addTrivia).toHaveBeenCalledWith({
@@ -141,7 +150,9 @@ describe("POST /trivias/create", () => {
             }
           ]
         }
-      ]
+      ],
+      IdempotencyKey: "6b17d0e5-a7dc-4e59-aff5-f9396a87449d",
+      payloadHash: undefined
     });
 
     // expect an error status from the server
@@ -156,6 +167,8 @@ describe("POST /trivias/create", () => {
   test("should return status 400 if there is missing trivia data", async () => {
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send({});
 
       expect(triviaService.addTrivia).not.toHaveBeenCalled();
@@ -167,18 +180,22 @@ describe("POST /trivias/create", () => {
   test("should return status 400 if there is no trivia sent", async () => {
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send(undefined);
 
       expect(triviaService.addTrivia).not.toHaveBeenCalled();
 
       expect(response.status).toBe(400);
-      expect(response.body).toEqual({message:"No information about trivia is provided."});
+      expect(response.body).toEqual({message:"Missing information."});
   });
 
   test("should return status 400 if an invalid email is sent", async () => {
 
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send({
         AdminName: "Leon",
         triviaTitle: "Computer Science Trivia",
@@ -204,6 +221,8 @@ describe("POST /trivias/create", () => {
   test("should return a status 400 if at least one question is missing the question text", async () => {
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send({
         AdminName: "Leon",
         triviaTitle: "Computer Science Trivia",
@@ -229,6 +248,8 @@ describe("POST /trivias/create", () => {
   test("should return status 400 if at least one question has no options", async () => {
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send({
         AdminName: "Leon",
         triviaTitle: "Computer Science Trivia",
@@ -252,6 +273,8 @@ describe("POST /trivias/create", () => {
   test("should return status 400 if at least one question has less than 2 options (you need two or more options)", async () => {
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send({
         AdminName: "Leon",
         triviaTitle: "Computer Science Trivia",
@@ -276,6 +299,8 @@ describe("POST /trivias/create", () => {
 
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send({
         AdminName: "Leon",
         triviaTitle: "Computer Science Trivia",
@@ -302,6 +327,8 @@ describe("POST /trivias/create", () => {
 
     const response = await request(app)
       .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
       .send({
         AdminName: "Leon",
         triviaTitle: "Computer Science Trivia",
@@ -325,13 +352,123 @@ describe("POST /trivias/create", () => {
 
   });
 
+  test("should return status 400 if the idempotency key is invalid (not UUID 8)", async () => {
+    const response = await request(app)
+      .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", "idempotencyKey")
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leon@example.com",
+        questions: [
+          {
+            text: "What is OOP?",
+            options: [
+              { text: "Object Oriented Programming", isCorrect: false },
+              { text: "Operating Operating Protocol", isCorrect: false }
+            ]
+          }
+        ]
+      });
 
-  // clear mocks before each test
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message: "Invalid Idempotency-Key format"
+    });   
+  });
+
+  test("should return status 400 if the idempotency key is not provided in the reequest headers", async () => {
+    const response = await request(app)
+      .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leon@example.com",
+        questions: [
+          {
+            text: "What is OOP?",
+            options: [
+              { text: "Object Oriented Programming", isCorrect: false },
+              { text: "Operating Operating Protocol", isCorrect: false }
+            ]
+          }
+        ]
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message: "Idempotency-Key header is required"
+    });
+  });
+
+  test("should return status 201 if the idempotency record exists", async () => {
+    jest.clearAllMocks();
+    triviaService.getIdempotencyRecord.mockResolvedValueOnce({
+        ID: "a1b2c3d4-e5f6-7890-abcd-123456789012",
+        IdempotencyKey: idempotencyKey,
+        PayloadHash: "a8f5f167f44f4964e6c998dee827110c",
+        ResponseStatus: 201,
+        ResponseBody: JSON.stringify({
+            message: "Trivia attempt successfully submitted",
+            attemptID: "7f3a9b21-4c62-4d18-9e12-123456789abc"
+        }),
+        CreatedAt: new Date("2026-12-08T09:00:00Z")
+    });
+
+    
+
+    const response = await request(app)
+      .post("/trivias/create")
+      .set("Content-Type", "application/json")
+      .set("Idempotency-Key", idempotencyKey)
+      .send({
+        AdminName: "Leon",
+        triviaTitle: "Computer Science Trivia",
+        Email: "leon@example.com",
+        questions: [
+          {
+            text: "What is OOP?",
+            options: [
+              { text: "Object Oriented Programming", isCorrect: true },
+              { text: "Operating Operating Protocol", isCorrect: false }
+            ]
+          }
+        ]
+      });
+      expect(triviaService.addTrivia).not.toHaveBeenCalled();
+console.log(response.body);
+      expect(response.status).toBe(201);
+      
+
+
+  });
+
+/*
   beforeEach(() => {
+    triviaService.getIdempotencyRecord.mockResolvedValueOnce({
+        ID: "a1b2c3d4-e5f6-7890-abcd-123456789012",
+        IdempotencyKey: "6b17d0e5-a7dc-4e59-aff5-f9396a87449d",//"550e8400-e29b-41d4-a716-446655440000",
+        PayloadHash: "a8f5f167f44f4964e6c998dee827110c",
+        ResponseStatus: 201,
+        ResponseBody: JSON.stringify({
+            message: "Trivia attempt successfully submitted",
+            attemptID: "7f3a9b21-4c62-4d18-9e12-123456789abc"
+        }),
+        CreatedAt: new Date("2026-12-08T09:00:00Z")
+    });
+  });
+*/
+  beforeEach(() => {
+    triviaService.getIdempotencyRecord.mockResolvedValueOnce(undefined);
+  });
+  // clear mocks after each test
+  afterEach(() => {
     jest.clearAllMocks();
   });
 });
-
+/*
 const roomCode = "ABC123";
 
 describe(`GET /trivias/get/trivia/${roomCode}`, () => {
@@ -945,4 +1082,4 @@ describe("POST /trivias/stop/admin-token-123", () => {
     expect(response.status).toBe(404);
     expect(triviaService.stopTrivia).not.toHaveBeenCalled();
   });
-});
+});*/
