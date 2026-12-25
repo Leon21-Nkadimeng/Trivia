@@ -1,6 +1,8 @@
+import API_BASE_URL from "../config/api";
+
 export async function submitTrivia(trivia, idempotencyKey) {
   
-    const API_URL = 'http://localhost:7676/trivias/create';
+    const API_URL = `${API_BASE_URL}/trivias/create`;
     //console.log(trivia);
     const response = await fetch(API_URL, {
       method: "POST",
@@ -18,14 +20,14 @@ export async function submitTrivia(trivia, idempotencyKey) {
 
 
 export async function getTrivia(roomCode) {
-  const API_URL = `http://localhost:7676/trivias/get/trivia/${roomCode}`;
+  const API_URL = `${API_BASE_URL}/trivias/get/trivia/${roomCode}`;
   const response = await fetch(API_URL);
   return response;
 }
 
 
 export async function submitAttempt(attempt, IdempotencyKey) {
-  const API_URL = `http://localhost:7676/trivias/save/attempt`;
+  const API_URL = `${API_BASE_URL}/trivias/save/attempt`;
   const response = await fetch(API_URL, {
     method:"POST",
     headers: {
@@ -40,7 +42,7 @@ export async function submitAttempt(attempt, IdempotencyKey) {
 
 export async function getTriviaForManagement(adminToken) {
  
-   const API_URL = `http://localhost:7676/trivias/manage/${adminToken}`;
+   const API_URL = `${API_BASE_URL}/trivias/manage/${adminToken}`;
 
    const response = await fetch(API_URL);
 
@@ -49,7 +51,7 @@ export async function getTriviaForManagement(adminToken) {
 
 export async function stopTrivia(adminToken) {
   console.log(adminToken)
-  const API_URL = `http://localhost:7676/trivias/stop/${adminToken}`;
+  const API_URL = `${API_BASE_URL}/trivias/stop/${adminToken}`;
   const response = await fetch(API_URL);
 
    return response;

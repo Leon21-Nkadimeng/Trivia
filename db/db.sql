@@ -2,16 +2,7 @@ CREATE DATABASE IF NOT EXISTS Trivia_DB;
 USE Trivia_DB;
 -- drop database trivia_db;
 -- show tables
-/*
-create table Hosts (
-	ID VARCHAR(100) NOT NULL UNIQUE,
-    Username VARCHAR(100) NOT NULL UNIQUE,
-    Email VARCHAR(100) NOT NULL UNIQUE,
-	Password VARCHAR(200) NOT NULL,
-    DateCreated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    AccountStatus ENUM('Active', 'Inactive') DEFAULT 'Active'
-);
-*/
+
 -- drop table Question_Option, Question, Trivia
 CREATE TABLE Trivia (
 	ID 	VARCHAR(200) NOT NULL UNIQUE,
@@ -78,7 +69,6 @@ CREATE TABLE Idempotency_Key (
     INDEX idx_expires (ExpiresAt)
 );
 
-drop table Idempotency_Key;
 
 
 

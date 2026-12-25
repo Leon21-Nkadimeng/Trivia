@@ -1,6 +1,6 @@
 import { io } from "socket.io-client";
-
-const socket = io("http://localhost:7676", {
+import API_BASE_URL from "./config/api";
+const socket = io(API_BASE_URL, {
   autoConnect: false
 });
 
