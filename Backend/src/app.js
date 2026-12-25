@@ -9,7 +9,9 @@ const triviaRoutes = require("./routes/trivia.routes");
 const app = express();
 
 // Middleware
-app.use(cors());
+app.use(cors({ 
+    origin: '*'
+}));
 app.use(helmet());
 app.use(express.json());
 app.use(cookieParser());

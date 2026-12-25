@@ -1,38 +1,72 @@
-
 services:
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:7676
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - trivia-network
   backend:
     build:
       context: ./Backend
       dockerfile: Dockerfile
-    container_name: trivia-backend
     ports:
       - "7676:7676"
     environment:
-      DB_HOST: db
-      DB_USER: root
-      DB_PASSWORD: ${ROOT_PASSWORD}
-      DB_NAME: Trivia_DB
-      DB_PORT: 3306
+      NODE_ENV: production
+      PORT: 7676
+
+      DB_HOST: ${DB_HOST}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+      DB_PORT: ${DB_PORT}
+
+      EMAIL_HOST: ${EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT}
+      EMAIL_SECURE: ${EMAIL_SECURE}
+      EMAIL_USER: ${EMAIL_USER}
+      EMAIL_PASS: ${EMAIL_PASS}
+      EMAIL_FROM: ${EMAIL_FROM}
+
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - trivia-network
 
   db:
     image: mysql:8.0
-    container_name: trivia-db
     environment:
-      MYSQL_ROOT_PASSWORD: ${ROOT_PASSWORD}
-      MYSQL_DATABASE: Trivia_DB
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASS}
     ports:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./db/db.sql:/docker-entrypoint-initdb.d/01-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
       start_period: 30s
+    networks:
+      - trivia-network
+    
 
 volumes:
   mysql_data:
+
+networks:
+  trivia-network:
+    driver: bridge
