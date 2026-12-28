@@ -144,26 +144,13 @@ function App() {
 
         </section>
 
-        {/* Value proposition */}
-        <section className="bottom-section">
-          <div className="bottom-line"></div>
-
-          <div className="bottom-content">
-            <span>NO ACCOUNTS</span>
-            <span className="bottom-star">&#183;</span>
-            <span>NO HASSLE</span>
-            <span className="bottom-star">&#183;</span>
-            <span>JUST TRIVIA</span>
-          </div>
-
-          <div className="bottom-line"></div>
-        </section>
+        
 
       </main>
 
       {/* Footer */}
       <footer className="footer">
-        <p>TriviaHub &copy; 2026. Think fast. Play smart.</p>
+        <p>TriviaHub &copy; 2026.</p>
       </footer>
 
     </div>

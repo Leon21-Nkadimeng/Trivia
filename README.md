@@ -15,6 +15,6 @@ I built a lightweight trivia website that lets anyone create a trivia game and i
 The application's frontend layout and CSS styling where developed with assistance from Claude AI and ChatGPT. The application logic, database design, backend functionality, and testing were independetly implemented.
 
 ### Development Status
-The application has not yet been deployed.
+The application has been deployed locally using docker.
 Testing is ongoing, and the current test suite does not yet cover the entire application.
 
